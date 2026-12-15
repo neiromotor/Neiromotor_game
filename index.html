@@ -1,16 +1,56 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Биби, беги! v6.8</title><script>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Биби, беги! v6.8</title><style>
+html.tg-game #bb18 { height:var(--tg-viewport-stable-height,100dvh) }
+html.tg-game-fullscreen #bb18 {
+  padding-top:max(5px,env(safe-area-inset-top),calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)));
+  padding-bottom:max(5px,env(safe-area-inset-bottom),calc(var(--tg-safe-area-inset-bottom,0px) + var(--tg-content-safe-area-inset-bottom,0px)));
+  padding-left:max(6px,env(safe-area-inset-left),calc(var(--tg-safe-area-inset-left,0px) + var(--tg-content-safe-area-inset-left,0px)));
+  padding-right:max(6px,env(safe-area-inset-right),calc(var(--tg-safe-area-inset-right,0px) + var(--tg-content-safe-area-inset-right,0px)));
+}
+</style>
+<script>
 (() => {
-  // Keep Telegram's native sheet from following joystick swipes.
-  const launch = new URLSearchParams(location.hash.slice(1));
-  if (!launch.has('tgWebAppVersion') && !launch.has('tgWebAppData')) return;
+  const params = new URLSearchParams(location.hash.slice(1));
+  const proxy = window.TelegramWebviewProxy;
+  const native = typeof proxy?.postEvent === 'function';
+  const force = new URLSearchParams(location.search).get('telegram') === '2';
+  if (!native && !force && !['tgWebAppVersion','tgWebAppData','tgWebAppPlatform'].some(k => params.has(k))) return;
+  const root = document.documentElement;
+  const updateFullscreen = app => root.classList.toggle('tg-game-fullscreen', Boolean(app?.isFullscreen));
+  let sdkReady = false;
+  const post = (event, data = {}) => {
+    if (native) try { proxy.postEvent(event, JSON.stringify(data)); } catch (_) {}
+  };
+  function pinSheet() {
+    const app = window.Telegram?.WebApp;
+    if (!sdkReady || native && !app?.isVersionAtLeast?.('7.7')) {
+      post('web_app_setup_swipe_behavior', {allow_vertical_swipe:false});
+      post('web_app_expand');
+    } else {
+      app?.disableVerticalSwipes?.();
+      if (!app?.isFullscreen) app?.expand?.();
+    }
+  }
   const sdk = document.createElement('script');
   sdk.src = 'https://telegram.org/js/telegram-web-app.js?65';
   sdk.onload = () => {
+    sdkReady = true;
     const app = window.Telegram?.WebApp;
-    app?.disableVerticalSwipes?.();
-    app?.expand?.();
+    if (native || (app?.platform && app.platform !== 'unknown')) root.classList.add('tg-game');
+    app?.onEvent?.('fullscreenChanged', () => updateFullscreen(app));
+    app?.ready?.();
+    pinSheet();
+    updateFullscreen(app);
   };
   document.head.appendChild(sdk);
+  document.addEventListener('DOMContentLoaded', pinSheet, {once:true});
+  document.addEventListener('click', event => {
+    if (!event.target.closest?.('#bb18 #start, #bb18 #again')) return;
+    pinSheet();
+    const app = window.Telegram?.WebApp;
+    if (app?.isFullscreen) return;
+    if (app?.isVersionAtLeast?.('8.0')) app.requestFullscreen?.();
+    else if (native) post('web_app_request_fullscreen');
+  }, true);
 })();
 </script></head><body style="margin:0;background:#15202a"><div id="bb18" tabindex="0">
 <style>
