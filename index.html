@@ -1,4 +1,58 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Биби, беги! v6.9.7</title></head><body style="margin:0;background:#15202a"><div id="bb18" tabindex="0">
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Биби, беги! v6.9.7</title><style>
+html.tg-game #bb18 { height:var(--tg-viewport-stable-height,100dvh) }
+html.tg-game-fullscreen #bb18 {
+  padding-top:max(5px,env(safe-area-inset-top),calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)));
+  padding-bottom:max(5px,env(safe-area-inset-bottom),calc(var(--tg-safe-area-inset-bottom,0px) + var(--tg-content-safe-area-inset-bottom,0px)));
+  padding-left:max(6px,env(safe-area-inset-left),calc(var(--tg-safe-area-inset-left,0px) + var(--tg-content-safe-area-inset-left,0px)));
+  padding-right:max(6px,env(safe-area-inset-right),calc(var(--tg-safe-area-inset-right,0px) + var(--tg-content-safe-area-inset-right,0px)));
+}
+</style>
+<script>
+(() => {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const proxy = window.TelegramWebviewProxy;
+  const native = typeof proxy?.postEvent === 'function';
+  const force = new URLSearchParams(location.search).get('telegram') === '2';
+  if (!native && !force && !['tgWebAppVersion','tgWebAppData','tgWebAppPlatform'].some(k => params.has(k))) return;
+  const root = document.documentElement;
+  const updateFullscreen = app => root.classList.toggle('tg-game-fullscreen', Boolean(app?.isFullscreen));
+  let sdkReady = false;
+  const post = (event, data = {}) => {
+    if (native) try { proxy.postEvent(event, JSON.stringify(data)); } catch (_) {}
+  };
+  function pinSheet() {
+    const app = window.Telegram?.WebApp;
+    if (!sdkReady || native && !app?.isVersionAtLeast?.('7.7')) {
+      post('web_app_setup_swipe_behavior', {allow_vertical_swipe:false});
+      post('web_app_expand');
+    } else {
+      app?.disableVerticalSwipes?.();
+      if (!app?.isFullscreen) app?.expand?.();
+    }
+  }
+  const sdk = document.createElement('script');
+  sdk.src = 'https://telegram.org/js/telegram-web-app.js?65';
+  sdk.onload = () => {
+    sdkReady = true;
+    const app = window.Telegram?.WebApp;
+    if (native || (app?.platform && app.platform !== 'unknown')) root.classList.add('tg-game');
+    app?.onEvent?.('fullscreenChanged', () => updateFullscreen(app));
+    app?.ready?.();
+    pinSheet();
+    updateFullscreen(app);
+  };
+  document.head.appendChild(sdk);
+  document.addEventListener('DOMContentLoaded', pinSheet, {once:true});
+  document.addEventListener('click', event => {
+    if (!event.target.closest?.('#bb18 #start, #bb18 #again')) return;
+    pinSheet();
+    const app = window.Telegram?.WebApp;
+    if (app?.isFullscreen) return;
+    if (app?.isVersionAtLeast?.('8.0')) app.requestFullscreen?.();
+    else if (native) post('web_app_request_fullscreen');
+  }, true);
+})();
+</script></head><body style="margin:0;background:#15202a"><div id="bb18" tabindex="0">
 <style>
 #bb18{max-width:850px;margin:auto;background:#182633;color:#edf5fa;padding:10px;font:14px system-ui;box-sizing:border-box;user-select:none;outline:none;border-radius:12px}#bb18 *{box-sizing:border-box}#bb18 h2{margin:4px;text-align:center;letter-spacing:2px}#bb18 .sub{text-align:center;font-size:10px;letter-spacing:2px;color:#a5bdd2;margin:5px 0 12px}#bb18 .hud{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:9px;background:#2b4052;border-radius:8px;font-size:12px;font-weight:bold}#bb18 .notice{display:flex;align-items:center;gap:9px;min-height:76px;padding:10px;margin:8px 0;background:#304758;border:1px solid #55758b;border-radius:12px}#bb18 .notice.alert{background:#962a33;border-color:#ff8982}#bb18 .notice.safe{background:#265d43;border-color:#75b994}#bb18 .alerticon{display:none;width:45px;height:45px;flex-shrink:0}#bb18 .alert .alerticon{display:block}#bb18 .detail{font-size:11px;margin-top:5px}#bb18 .timer{font:bold 25px monospace;margin-left:auto}#bb18 canvas{width:100%;display:block;aspect-ratio:19/13;image-rendering:pixelated;border-radius:7px;border:1px solid #89918a}#bb18 .legend{text-align:center;color:#b0c5d6;font-size:11px;margin:9px 0}#bb18 .control{display:flex;justify-content:space-around;align-items:center;gap:8px}#bb18 .pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,48px);gap:4px}#bb18 button{background:#36536c;color:#fff;border:1px solid #7895ad;border-radius:8px;padding:9px;font:bold 12px system-ui;touch-action:none;cursor:pointer}#bb18 .pad button{font-size:24px;padding:0}#bb18 button.on,#bb18 button:active{background:#7899b5}#bb18 .side{display:grid;gap:6px;max-width:145px;text-align:center;font-size:10px;color:#acc2d5}#bb18 .start{width:100%;background:#34694d;margin:4px 0 9px;padding:13px;font-size:15px}
 #bb18 #ult{width:100%;margin:8px 0;padding:13px;background:linear-gradient(120deg,#755c24,#b18a34);border:1px solid #e7c66d;color:#fff6dc;font-size:14px;letter-spacing:.3px}#bb18 #ult:disabled{background:#344553;border-color:#546778;color:#a3b4c3;opacity:.85;cursor:default}#bb18 .notice.intercept{background:#425779;border-color:#e7c66d}
